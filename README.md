@@ -9,6 +9,27 @@ Note: CSI indicates changes in the radio channel, this implementation does not l
 [Watch THE VAULT demo on YouTube](https://youtube.com/shorts/hcL8IggtzgA)
 
  
+## How the vault responds to an intrusion
+
+Bring a hand near one of the three ultrasonic sensors. Once the reading is confirmed, the receiver retracts the diamond on screen and sends the alarm state back to the sender, so both buzzers can sound.
+
+```mermaid
+flowchart TD
+    accTitle: How the vault responds to an intrusion
+    accDescr: The receiver combines local sensing with reports from the sender. An intrusion sounds the alarm, while a missing radio link seals the vault silently. Acknowledgment and confirmed clearance allow the diamond to return.
+    sender["Sender checks two ultrasonic sensors<br/>and changes in the Wi-Fi signal"] -->|ESP-NOW| guard{"What does the armed<br/>receiver detect?"}
+    local["Receiver checks one ultrasonic sensor<br/>and its own Wi-Fi signal"] --> guard
+    guard -->|Confirmed intrusion| alarm["Seal the on-screen vault<br/>and sound the alarm"]
+    guard -->|Sender link lost| fault["Seal the vault silently"]
+    alarm --> ack["Press the joystick to acknowledge"]
+    fault --> ack
+    ack --> clear["Keep the vault closed until all three distances<br/>are clear and no motion warning is active"]
+    clear --> rearm["Re-arm and reveal the diamond"]
+    rearm --> guard
+```
+
+The joystick silences a sounding alarm. The receiver keeps checking for clearance before the diamond returns. MATLAB can independently plot the Wi-Fi measurements over USB. [Architecture and alarm states](docs/ARCHITECTURE.md)
+
 ## What is implemented?
 
 - Receiver Node: LCD, one ultrasonic sensor, joystick, buzzer, saved settings and diagnostics.
