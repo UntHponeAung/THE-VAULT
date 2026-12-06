@@ -1,55 +1,47 @@
-# Hardware and controls
+# Wiring and controls
 
-Use two classic ESP32 development boards matching the `esp32dev` configuration. The assignments below are GPIO numbers; labels vary by board. 
-Note: On the commonly used ESP32-WROOM boards, RX2 is GPIO16 and TX2 is GPIO17. HC-SR04 uses trigger/echo pulses and not a UART connection.
+Use two classic ESP32 development boards with the `esp32dev` PlatformIO configuration. Pin numbers below are GPIO numbers. The HC-SR04 uses trigger and echo pulses, including on pins sometimes labelled RX2 and TX2.
 
-## Receiver
+## Ultrasonic sensors and power
 
-| Component / signal | GPIO / configuration |
-|---|---|
-| HC-SR04 trigger | 16 |
-| HC-SR04 echo | 17, through voltage divider |
-| Passive piezo buzzer signal | 27, PWM channel 4 |
-| Joystick X / Y / button | 34 / 35 / 21 |
-| Joystick supply | 3.3 V |
-| ILI9488 display | 480 × 320, parallel 8-bit TFT_eSPI |
-| Display CS / DC / RST / WR | 33 / 32 / 26 / 25 |
-| Display RD | Disabled in configuration (`-1`); follow the display module's wiring requirements |
-| Display D0 / D1 / D2 / D3 | 4 / 5 / 13 / 14 |
-| Display D4 / D5 / D6 / D7 | 18 / 19 / 22 / 23 |
+Supply each HC-SR04 with 5 V and share ground with its ESP32. Give **each echo its own divider**. Connect echo through 1 kΩ to the GPIO junction, then 2 kΩ from that junction to ground. This gives about 3.33 V at the GPIO for a 5 V echo. Check the supply and resistor values before connecting. A direct 5 V echo exceeds the ESP32 input voltage.
 
-Display power and backlight requirements depend on the actual module. Retain your verified wiring and supply; the GPIO table alone does not specify its power circuit.
+## Receiver pins
 
-## Sender
+| Signal | GPIO or connection |
+| --- | --- |
+| HC-SR04 trigger / echo | 16 / 17 through divider on echo |
+| Passive piezo buzzer | 27, PWM channel 4 |
+| Joystick X / Y / button | 34 / 35 / 21, joystick powered from 3.3 V |
+| ILI9488 CS / DC / RST / WR | 33 / 32 / 26 / 25 |
+| Display D0–D3 / D4–D7 | 4, 5, 13, 14 / 18, 19, 22, 23 |
+| Display RD | Disabled in configuration (`-1`). Follow the module’s wiring requirements. |
 
-| Component / signal | GPIO / configuration |
-|---|---|
-| HC-SR04 sensor 1 trigger / echo | 16 / 17 |
-| HC-SR04 sensor 2 trigger / echo | 18 / 19 |
-| Red LED | 25, through a series resistor; 1 kΩ is suitable for the existing indicator setup |
-| Passive piezo buzzer signal | 27, PWM channel 4 |
-| Built-in BOOT button | 0, active low |
+The display uses a 480×320, 8-bit parallel interface. Check power and backlight requirements for the actual module. The buzzer outputs are for passive piezos. Higher-current buzzers need a suitable driver.
 
-Each HC-SR04 needs a 5 V supply and a common ground with its ESP32. Give **each echo its own divider**: echo output → 1 kΩ → GPIO junction → 2 kΩ → ground. Nominally, 5 V × 2/(1+2) = 3.33 V at the GPIO junction. Check actual supply and resistor values. Do not connect 5 V echo directly to an ESP32 input. Larger buzzers require a suitable driver; this code targets the existing passive piezo setup.
+## Sender pins
 
-## Controls and test modes
+| Signal | GPIO or connection |
+| --- | --- |
+| Sensor 1 trigger / echo | 16 / 17 |
+| Sensor 2 trigger / echo | 18 / 19 |
+| Red LED | 25 with a series resistor (1 kΩ on the prototype) |
+| Passive piezo buzzer | 27, PWM channel 4 |
+| Built-in BOOT | 0, active low |
 
-Receiver joystick: short press acknowledges a latched alarm, otherwise it toggles diagnostics. Hold one second to open settings.  Up/down selects distance, sound, X reversal or Y reversal; left/right changes the selection. Press saves and exits. Holding at startup runs joystick calibration before security monitoring starts.
+## Controls
 
-The sender's BOOT button overrides both reported sensors with valid 5 cm test readings while held after boot. Release restores hardware or the selected mock mode. The ultrasonic confirmation timer still applies but this is not a direct siren command.
+On the receiver, a short joystick press acknowledges an alarm or toggles diagnostics when idle. Hold for one second to open settings. Up/down selects a setting, left/right changes it, and pressing saves it. Hold at startup to recalibrate the joystick.
 
-| Sender serial command | Result |
-|---|---|
-| `h` | Physical sensor mode, the startup default |
-| `1` / `2` | Mock intrusion from sensor 1 / sensor 2 |
-| `t` | Mock intrusion from both sensors |
-| `c` | Mock clearance |
-| `i` | Mock invalid readings |
-| `d` | Timed mock demonstration |
-| `p` / `r` | Pause / resume sample transmission for link-fault testing |
-| `?` | Print available commands |
-| `m` / `n` | Start / stop CSI CSV telemetry |
+On the sender, hold **BOOT** after startup to simulate 5 cm on both sensors. Releasing it restores the selected mode. The LED blinks briefly when healthy, flashes during an alarm, stays on while waiting for clearance, and gives a faster periodic blink after link loss.
 
-Check `printCommands()` in `Sender/src/sensors.cpp` for the precise behavior of the test modes. Close a serial monitor before MATLAB opens that same USB port.
+| Sender serial command | Action |
+| --- | --- |
+| `h` | Restore physical sensors (startup default) |
+| `1`, `2`, `t` | Simulate intrusion on sensor 1, sensor 2 or both |
+| `c`, `i`, `d` | Simulate clearance, invalid readings or a repeating demo |
+| `p`, `r` | Pause or resume transmission |
+| `m`, `n` | Start or stop CSI telemetry |
+| `?` | List commands |
 
-The LED briefly blinks while healthy, flashes during an alarm, stays on while waiting for clearance, and indicates link loss with a faster periodic blink. Both buzzers follow the receiver's mute setting and alarm state; radio delivery means they are not acoustically sample-synchronized.
+Close the serial monitor before opening the same USB port in MATLAB. [Receiver build](../Receiver/README.md) · [Sender build](../Sender/README.md)
