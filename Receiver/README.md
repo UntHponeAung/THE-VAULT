@@ -1,7 +1,20 @@
-# THE VAULT receiver
+# Vault receiver
 
-Open this directory as a PlatformIO project. Build and upload all five files in `src/`; they form one receiver program. The receiver controls the display, local ultrasonic sensor, joystick, buzzer and authoritative alarm state.
+The receiver runs the alarm logic, reads the local ultrasonic sensor and controls the diamond shown on the LCD. It receives the other two distance readings over ESP-NOW.
 
-Start with the [project README](../README.md), [wiring](../docs/HARDWARE.md) and [learning guide](../docs/LEARNING_GUIDE.md). Validation results are in [docs/VALIDATION.md](../docs/VALIDATION.md). The uploaded configuration, pins, preference namespace and calibration keys are preserved.
+## Build and upload
 
-From this directory: `pio run`, then `pio run -t upload`. From the repository root, use `pio run -d Receiver` instead. Flash the matching protocol-v4 sender too.
+Use PlatformIO with the complete `Receiver/` project. Run these commands from this directory.
+
+```sh
+pio run
+pio run -t upload
+```
+
+Flash the matching protocol-v4 [sender](../Sender/README.md). If both boards are connected, add `--upload-port YOUR_PORT` to the upload command.
+
+## Try it
+
+With both boards linked and the guard armed, bring a hand near the local sensor. Press the joystick to acknowledge the alarm, then move your hand away. The diamond returns once all three sensors report clearance and any motion warning has ended.
+
+[Wiring and controls](../docs/HARDWARE.md) · [Alarm states](../docs/ARCHITECTURE.md) · [Test results](../docs/TEST_RESULTS.md)
