@@ -1,17 +1,10 @@
 # THE-VAULT
-**Dual Node ESP32 Intrusion detection with ultrasonic sensing, experimental WIFI CSI and MATLAB analysis**
 
-Inspired by a jewel heist in *Lupin*, THE VAULT protects an animated diamond on an LCD. Two ESP32s exchange sensor and alarm information over ESP-NOW. Three ultrasonic sensors detect nearby objects and two radios independently detect changes in Wi-Fi Channel State Information (CSI). Any intrusion would start the sirens and retracts a virtual diamond into an animated vault shown on an ILI9488 3.5" TFT LCD Display.
+Two ESP32 boards guard an animated diamond on a small LCD. Bring your hand near one of the three ultrasonic sensors and the diamond retracts, the shutters close and both buzzers can sound. The project, inspired by *Lupin*, also experiments with motion sensing from changes in the Wi-Fi signal. [Watch the demo](https://youtube.com/shorts/hcL8IggtzgA)
 
-Note: CSI indicates changes in the radio channel, this implementation does not locate a person, guarantee room coverage, or enforce a sensing radius.
-
-## Demo
-[Watch THE VAULT demo on YouTube](https://youtube.com/shorts/hcL8IggtzgA)
-
- 
 ## How the vault responds to an intrusion
 
-Bring a hand near one of the three ultrasonic sensors. Once the reading is confirmed, the receiver retracts the diamond on screen and sends the alarm state back to the sender, so both buzzers can sound.
+The sender reports two distances and its Wi-Fi motion warning. The receiver combines those with its own readings and controls the alarm. Press the joystick to silence the buzzers. The diamond stays hidden until the sensors report clearance.
 
 ```mermaid
 flowchart TD
@@ -28,63 +21,24 @@ flowchart TD
     rearm --> guard
 ```
 
-The joystick silences a sounding alarm. The receiver keeps checking for clearance before the diamond returns. MATLAB can independently plot the Wi-Fi measurements over USB. [Architecture and alarm states](docs/ARCHITECTURE.md)
+## Build and run
 
-## What is implemented?
+Wire two classic ESP32 development boards using the [pin map](docs/HARDWARE.md). Each HC-SR04 echo needs a voltage divider before the ESP32 input. With PlatformIO installed, run these commands from the repository root.
 
-- Receiver Node: LCD, one ultrasonic sensor, joystick, buzzer, saved settings and diagnostics.
-- Sender Node: two ultrasonic sensors, red LED, buzzer, BOOT-button intrusion test and serial test controls.
-- Automatic arming, latched alarms, acknowledgment, confirmed clearance and reversible vault animation.
-- ESP-NOW protocol v4: per-sensor sequence numbers and ages, application acknowledgments and link monitoring.
-- CSI calibration and detection on both boards and uses MATLAB to independently capture, plot and analyse the same selected amplitudes.
-- Cooperative main loops, short interrupt/radio callbacks, fixed-size buffers and one startup display allocation.
-
-## Start here
-
-
-| Task                                    | Read                                                     |
-| --------------------------------------- | -------------------------------------------------------- |
-| Wire the boards                         | [Hardware and controls](docs/HARDWARE.md)                |
-| Understand the state machines and radio | [Architecture](docs/ARCHITECTURE.md)                     |
-| Find out how the code works             | [The Code](docs/CODE_EXPLANATION.md)                     |
-| See what was actually tested            | [Validation](docs/VALIDATION.md)                         |
-| Test Results                            | [Results](docs/TEST_RESULTS.md)                          |   
-| Connect MATLAB                          | [MATLAB](MATLAB/README.txt)                 |
-
-## Build and upload
-
-`Receiver/` and `Sender/` are independent PlatformIO projects. Open the appropriate folder in VS Code with PlatformIO. Upload **all source files in that project**, not only `main.cpp`. Both projects retain their uploaded `platformio.ini` unchanged: `esp32dev`, Arduino, `espressif32@6.9.0`; the receiver uses `TFT_eSPI@2.5.43`.
-
-From the repository root, with PlatformIO installed:
-
-```bash
+```sh
 pio run -d Receiver
 pio run -d Sender
 pio run -d Receiver -t upload
 pio run -d Sender -t upload
 ```
 
-If both boards are connected, add `--upload-port YOUR_PORT` to each upload command. Power both boards and keep the room and boards still for at least ten seconds of usable CSI after linking. The ultrasonic guard arms after its separate 1,200 ms grace period.
+If both boards are plugged in, add `--upload-port YOUR_PORT` to select the correct board for each upload. Power both boards and hold them still for at least 10 seconds of usable radio traffic to calibrate Wi-Fi sensing. The ultrasonic guard has a separate 1.2-second arming delay.
 
-## Controls
+## Project guides
 
-Press the receiver joystick to acknowledge an alarm. It silences the sirens and keeps the vault closed until clearance. In the normal view, a short press toggles diagnostics; a one-second hold opens settings. Move up/down to select a setting and left/right to change it; press to save and leave. Hold the joystick during startup to recalibrate.
+- [Hardware and controls](docs/HARDWARE.md) — wiring, joystick, buzzer and sender test modes.
+- [Architecture](docs/ARCHITECTURE.md) and [code guide](docs/CODE_EXPLANATION.md) — alarm states, radio messages and display updates.
+- [Physical trials](docs/TEST_RESULTS.md) and [software validation](docs/VALIDATION.md) — what was observed on hardware and what was checked with test inputs.
+- [MATLAB instructions](MATLAB/README.txt) — record radio measurements over USB and compare them with an independent detector.
 
-Hold the sender BOOT button **after startup** to report a test intrusion from both remote sensors. Releasing it restores the selected input mode. Physical sensors are the default. See the hardware guide for serial test commands.
-
-## CSI and MATLAB use different detectors
-
-
-| Setting                      | Both ESP32s                         | MATLAB                               |
-| ---------------------------- | ----------------------------------- | ------------------------------------ |
-| Minimum threshold            | 2%                                  | 10%                                  |
-| Calibration noise multiplier | 2                                   | 10                                   |
-| Score                        | Instantaneous shape change          | Exponential average, weight 0.25     |
-| Confirmation                 | One processed sample over threshold | Three consecutive qualifying samples |
-| Motion hold                  | 2 seconds                           | 2 seconds                            |
-
-## Boundaries
-
-Broadcast communication is unencrypted and unauthenticated. When CSI is unavailable, acknowledged recovery can use confirmed ultrasonic clearance, so it does not require fresh, calibrated CSI from both nodes. A missing remote link  seals the vault silently and requires acknowledgment plus restored valid clearance.
-
-
+Wi-Fi sensing detects changes along the radio path. Room coverage and detection range have yet to be measured. The boards use unencrypted, unauthenticated ESP-NOW broadcast.
